@@ -1,0 +1,9 @@
+node_modules/
+Backend/node_modules/
+Backend/data/
+Frontend/node_modules/
+Frontend/dist/
+*.db
+*.db-wal
+*.db-shm
+.env
