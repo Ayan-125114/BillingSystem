@@ -8,7 +8,11 @@ function createAuthRoutes({ db, config, requireAuth }) {
   const router = express.Router();
   const loginLimiter = new RateLimiter(config.rateLimitWindowMs, config.rateLimitMaxAttempts);
 
-  function setSessionCookie(res, user) {
+  function isSecureRequest(req) {
+    return Boolean(config.cookieSecure || req.secure || req.headers['x-forwarded-proto'] === 'https');
+  }
+
+  function setSessionCookie(req, res, user) {
     const token = signToken(
       { sub: user.id, role: user.role, tv: user.token_version },
       config.sessionSecret,
@@ -17,7 +21,7 @@ function createAuthRoutes({ db, config, requireAuth }) {
     res.cookie(config.cookieName, token, {
       httpOnly: true,
       sameSite: 'strict',
-      secure: config.cookieSecure,
+      secure: isSecureRequest(req),
       maxAge: config.tokenTtlSeconds * 1000,
       path: '/'
     });
@@ -92,7 +96,7 @@ function createAuthRoutes({ db, config, requireAuth }) {
 
     db.prepare('UPDATE users SET failed_login_attempts = 0, locked_until = NULL WHERE id = ?').run(user.id);
     loginLimiter.reset(ip);
-    setSessionCookie(res, user);
+    setSessionCookie(req, res, user);
 
     recordAudit(db, {
       userId: user.id,
@@ -114,7 +118,12 @@ function createAuthRoutes({ db, config, requireAuth }) {
   });
 
   router.post('/logout', (req, res) => {
-    res.clearCookie(config.cookieName, { httpOnly: true, sameSite: 'strict', path: '/' });
+    res.clearCookie(config.cookieName, {
+      httpOnly: true,
+      sameSite: 'strict',
+      secure: isSecureRequest(req),
+      path: '/'
+    });
     res.json({ ok: true });
   });
 
@@ -142,7 +151,7 @@ function createAuthRoutes({ db, config, requireAuth }) {
       userRow.id
     );
 
-    setSessionCookie(res, { ...userRow, token_version: nextVersion });
+    setSessionCookie(req, res, { ...userRow, token_version: nextVersion });
     recordAudit(db, {
       userId: req.user.id,
       username: req.user.username,

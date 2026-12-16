@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { apiRequest } from '../api/client';
+import CameraScannerModal from '../components/CameraScannerModal';
 import { formatCurrency } from '../utils/formatters';
 
 export default function BillingPage({ user, settings, onBillCreated, notify }) {
@@ -11,6 +12,7 @@ export default function BillingPage({ user, settings, onBillCreated, notify }) {
   const [employees, setEmployees] = useState([]);
 
   const [barcodeInput, setBarcodeInput] = useState('');
+  const [cameraOpen, setCameraOpen] = useState(false);
   const [search, setSearch] = useState('');
   const [cart, setCart] = useState([]);
 
@@ -150,9 +152,8 @@ export default function BillingPage({ user, settings, onBillCreated, notify }) {
     });
   }
 
-  async function handleBarcodeScan(e) {
-    e.preventDefault();
-    const code = barcodeInput.trim();
+  async function processScannedCode(rawCode) {
+    const code = String(rawCode || '').trim();
     if (!code) return;
 
     let found = products.find((p) => p.item_code.toLowerCase() === code.toLowerCase());
@@ -169,6 +170,11 @@ export default function BillingPage({ user, settings, onBillCreated, notify }) {
     addProductToCart(found);
     setBarcodeInput('');
     barcodeInputRef.current?.focus();
+  }
+
+  async function handleBarcodeScan(e) {
+    e.preventDefault();
+    await processScannedCode(barcodeInput);
   }
 
   function updateQty(idx, delta) {
@@ -265,6 +271,9 @@ export default function BillingPage({ user, settings, onBillCreated, notify }) {
             </div>
             <button type="submit" className="btn btn-primary align-end">
               Scan / Add
+            </button>
+            <button type="button" className="btn btn-secondary align-end" onClick={() => setCameraOpen(true)}>
+              Camera Scan
             </button>
           </form>
 
@@ -541,6 +550,17 @@ export default function BillingPage({ user, settings, onBillCreated, notify }) {
           </div>
         </div>
       </div>
+
+      {cameraOpen && (
+        <CameraScannerModal
+          onClose={() => setCameraOpen(false)}
+          onDetected={async (code) => {
+            setCameraOpen(false);
+            await processScannedCode(code);
+            notify(`Scanned barcode: ${code}`);
+          }}
+        />
+      )}
     </section>
   );
 }

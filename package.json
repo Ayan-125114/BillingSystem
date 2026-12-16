@@ -1,0 +1,14 @@
+{
+  "name": "vastra-cloth-billing-system",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Full-stack Cloth Shop Billing & Stock System (Express + React)",
+  "scripts": {
+    "build": "npm install --prefix Backend && npm install --prefix Frontend && npm run build --prefix Frontend",
+    "start": "node Backend/server.js",
+    "test": "npm test --prefix Backend"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}
